@@ -63,10 +63,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "list_my_loans",
-            "description": (
-                "Tampilkan daftar buku yang sedang "
-                "dipinjam anggota beserta tanggal "
-                "jatuh tempo dan kode transaksinya."
+                "description": (
+                    "Tampilkan daftar buku yang sedang "
+                    "dipinjam anggota beserta tanggal "
+                    "jatuh tempo dan kode transaksinya."
             ),
             "parameters": MyLoansInput.model_json_schema(),
         },
