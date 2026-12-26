@@ -13,6 +13,7 @@ from app.agent.schemas import (
     BorrowBookInput,
     CheckRoomInput,
     MemberStatusInput,
+    MyLoansInput,
     PolicySearchInput,
     RenewLoanInput,
     SearchBooksInput,
@@ -55,6 +56,18 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "name": "borrow_book",
             "description": "Proses peminjaman buku. Otomatis menerbitkan PDF bukti pinjam jika lolos guardrail, atau membuat antrian persetujuan Pustakawan jika ada denda/kuota penuh.",
             "parameters": BorrowBookInput.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_my_loans",
+            "description": (
+                "Tampilkan daftar buku yang sedang "
+                "dipinjam anggota beserta tanggal "
+                "jatuh tempo dan kode transaksinya."
+            ),
+            "parameters": MyLoansInput.model_json_schema(),
         },
     },
     {
@@ -196,6 +209,11 @@ def _dispatch_tool(
                     )
                     pdf_url = res.get("pdf_url")
                     result = res
+
+        elif name == "list_my_loans":
+            args = MyLoansInput.model_validate(parsed_json)
+            loans = library_service.list_loans(nim=args.nim)
+            result = {"loans": [l for l in loans if l["status"] == "ACTIVE"]}
 
         elif name == "renew_book_loan":
             args = RenewLoanInput.model_validate(parsed_json)
@@ -412,14 +430,7 @@ def run_library_agent(
         msg = response.choices[0].message
         assistant_dict: dict[str, Any] = {"role": "assistant", "content": msg.content or ""}
         if msg.tool_calls:
-            assistant_dict["tool_calls"] = [
-                {
-                    "id": tc.id,
-                    "type": "function",
-                    "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                }
-                for tc in msg.tool_calls
-            ]
+            assistant_dict["tool_calls"] = [tc.model_dump(exclude_none=True) for tc in msg.tool_calls]
             tracer.add_step(
                 "RENCANA",
                 f"Iterasi {iters}: memilih tool ({', '.join(tc.function.name for tc in msg.tool_calls)})",

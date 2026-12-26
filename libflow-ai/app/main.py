@@ -65,8 +65,8 @@ def get_meta():
     return {
         "campus_name": s.campus_name,
         "library_name": s.library_name,
-        "model": s.deepseek_model,
-        "endpoint": s.sumopod_base_url,
+        "model": s.gemini_model,
+        "endpoint": s.gemini_base_url,
         "max_steps": s.max_agent_steps,
         "max_room_duration_hours": s.max_room_duration_hours,
         "langfuse_enabled": s.langfuse_enabled,

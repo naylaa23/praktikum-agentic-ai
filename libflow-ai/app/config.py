@@ -13,9 +13,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    sumopod_base_url: str = "https://ai.sumopod.com/v1"
-    sumopod_api_key: str = ""
-    deepseek_model: str = "deepseek-v4.1-flash-1017"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
 
     app_host: str = "127.0.0.1"
     app_port: int = 8000
