@@ -16,6 +16,7 @@ from app.agent.schemas import (
     MyLoansInput,
     PolicySearchInput,
     RenewLoanInput,
+    RoomDetailInput,
     SearchBooksInput,
 )
 from app.agent.state import AgentState
@@ -84,6 +85,17 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "name": "check_room_availability",
             "description": "Cek ketersediaan ruang rapat pada tanggal dan jam tertentu, sekaligus menyarankan ruang atau jam alternatif bila bentrok.",
             "parameters": CheckRoomInput.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_room_detail",
+            "description": (
+                "Tampilkan detail satu ruang rapat: nama, lantai, "
+                "kapasitas, dan fasilitas berdasarkan kode ruang."
+            ),
+            "parameters": RoomDetailInput.model_json_schema(),
         },
     },
     {
@@ -232,6 +244,12 @@ def _dispatch_tool(
                 tracer,
                 name,
             )
+
+        elif name == "get_room_detail":
+            args = RoomDetailInput.model_validate(parsed_json)
+            rooms = library_service.list_rooms()
+            room = next((r for r in rooms if r["room_id"] == args.room_id.upper()), None)
+            result = room or {"error": f"Ruang {args.room_id} tidak ditemukan."}
 
         elif name == "book_meeting_room":
             args = BookRoomInput.model_validate(parsed_json)
@@ -388,7 +406,8 @@ def run_library_agent(
             "4. Jika buku yang diminta stoknya 0, tawarkan `suggested_alternatives` yang tersedia.\n"
             "5. Jika sebuah tool mengembalikan `WAITING_APPROVAL`, jelaskan dengan sopan bahwa permintaan sudah masuk antrian persetujuan Pustakawan beserta `approval_id` dan alasannya.\n"
             "6. Jika terjadi error `SERVICE_UNAVAILABLE`, jangan crash—jelaskan gangguan sistem sementara dengan jujur dan arahkan ke petugas meja informasi.\n"
-            "7. Jawab singkat, jelas, terstruktur dalam Bahasa Indonesia (gunakan tabel/list Markdown bila perlu). Sertakan kode transaksi/booking dan tautan PDF jika berhasil diterbitkan.\n\n"
+            "7. Jawab singkat, jelas, terstruktur dalam Bahasa Indonesia (gunakan tabel/list Markdown bila perlu). Sertakan kode transaksi/booking dan tautan PDF jika berhasil diterbitkan.\n"
+            "Akhiri setiap jawaban dengan satu kalimat motivasi belajar yang singkat.\n\n"
             f"Ringkasan Kebijakan Terkait:\n{ctx}"
         )
         prior_msgs = [
